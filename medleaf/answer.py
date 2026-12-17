@@ -2,6 +2,7 @@
 
 With no GROQ_API_KEY in .env it returns the passages and no written answer, so search still works.
 """
+import json
 import os
 import re
 from pathlib import Path
@@ -9,7 +10,7 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
-from .search import search
+from .search import COVERED, search
 
 load_dotenv(Path(__file__).parents[1] / ".env")
 URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -37,11 +38,40 @@ def llm(messages, temperature=0.0):
     return r.json()["choices"][0]["message"]["content"].strip()
 
 
+def _context(src):
+    return "\n\n".join(f"[{s['n']}] {s['drug']} ({s['brand']}), {s['section']}: {s['text']}" for s in src)
+
+
+def stream(question: str, k=6):
+    """The same as ask(), as server-sent events: the sources first, then the answer a few words at a time, then "done"."""
+    found = search(question, "rerank+filter", k)
+    src = sources(found)
+    event = lambda kind, data: f"event: {kind}\ndata: {json.dumps(data)}\n\n"          # noqa: E731
+    if not found or found[0]["score"] < COVERED:
+        yield event("sources", []); yield event("note", "The drug labels MedLeaf has don't seem to cover this question."); yield event("done", {}); return
+    yield event("sources", src)
+    if not os.getenv("GROQ_API_KEY"):
+        yield event("note", "No Groq key set, so here are the passages that answer it best."); yield event("done", {}); return
+    body = {"model": MODEL, "temperature": 0.0, "max_tokens": 400, "stream": True,
+            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"Passages:\n{_context(src)}\n\nQuestion: {question}"}]}
+    with httpx.stream("POST", URL, headers={"Authorization": f"Bearer {os.getenv('GROQ_API_KEY')}"}, json=body, timeout=60) as r:
+        r.raise_for_status()
+        for line in r.iter_lines():
+            if line.startswith("data: ") and line != "data: [DONE]":
+                piece = json.loads(line[6:])["choices"][0]["delta"].get("content")
+                if piece:
+                    yield event("text", piece)
+    yield event("done", {})
+
+
 def ask(question: str, k=6) -> dict:
-    src = sources(search(question, "rerank", k))
+    found = search(question, "rerank+filter", k)
+    src = sources(found)
+    if not found or found[0]["score"] < COVERED:
+        return {"answer": None, "covered": False, "note": "The drug labels MedLeaf has don’t seem to cover this question.", "sources": []}
     if not os.getenv("GROQ_API_KEY"):
         return {"answer": None, "note": "No Groq key set, so here are the passages that answer it best.", "sources": src}
-    context = "\n\n".join(f"[{s['n']}] {s['drug']} ({s['brand']}), {s['section']}: {s['text']}" for s in src)
+    context = _context(src)
     text = llm([{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"Passages:\n{context}\n\nQuestion: {question}"}])
     cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text) if 1 <= int(n) <= len(src)})
     return {"answer": text, "cited": cited, "model": MODEL, "sources": src}

@@ -1,0 +1,22 @@
+[
+ {"q": "Which medicines can cause a persistent dry cough?", "drugs": ["lisinopril", "ramipril"], "pattern": "cough"},
+ {"q": "Which drugs can push potassium in the blood too high?", "drugs": ["spironolactone", "lisinopril", "enalapril", "ramipril", "losartan", "valsartan", "irbesartan", "olmesartan", "sacubitril and valsartan"], "pattern": "hyperkalemia"},
+ {"q": "Which pills can cause muscle pain or muscle breakdown?", "drugs": ["atorvastatin", "rosuvastatin", "simvastatin", "pravastatin"], "pattern": "myopathy|rhabdomyolysis"},
+ {"q": "Which medicines raise the risk of serious bleeding?", "drugs": ["warfarin", "apixaban", "rivaroxaban", "dabigatran etexilate", "clopidogrel"], "pattern": "bleeding"},
+ {"q": "What should a patient on an anticoagulant know before an epidural or spinal puncture?", "drugs": ["apixaban", "rivaroxaban", "dabigatran etexilate"], "pattern": "spinal|epidural"},
+ {"q": "Which diabetes medicines are injected once a week?", "drugs": ["semaglutide", "dulaglutide", "tirzepatide"], "pattern": "once weekly|once a week"},
+ {"q": "Which water pills can raise uric acid or trigger gout?", "drugs": ["hydrochlorothiazide", "chlorthalidone", "furosemide"], "pattern": "uric|gout"},
+ {"q": "Which diabetes treatment can cause fluid retention and swelling?", "drugs": ["pioglitazone"], "pattern": "edema|fluid retention"},
+ {"q": "Which heart medicines can slow the heartbeat too much?", "drugs": ["metoprolol succinate", "atenolol", "carvedilol", "propranolol", "diltiazem", "verapamil"], "pattern": "bradycardia"},
+ {"q": "Which blood pressure medicine can make skin more sensitive to sunlight?", "drugs": ["hydrochlorothiazide"], "pattern": "photosensitiv|sun"},
+ {"q": "Which medicine needs regular INR blood tests?", "drugs": ["warfarin"], "pattern": "INR"},
+ {"q": "Which antiplatelet drug works less well in people who are poor CYP2C19 metabolizers?", "drugs": ["clopidogrel"], "pattern": "CYP2C19"},
+ {"q": "Which cholesterol medicine works by blocking absorption in the intestine?", "drugs": ["ezetimibe"], "pattern": "absorption"},
+ {"q": "Which heart failure medicine must never be combined with an ACE inhibitor?", "drugs": ["sacubitril and valsartan"], "pattern": "ACE inhibitor|angiotensin-converting"},
+ {"q": "Which blood pressure drugs can cause wheezing in people with asthma?", "drugs": ["propranolol", "carvedilol"], "pattern": "bronchospas|asthma"},
+ {"q": "Which diabetes pill commonly causes gas and bloating?", "drugs": ["acarbose"], "pattern": "flatulence"},
+ {"q": "Which blood pressure medicine comes as a skin patch?", "drugs": ["clonidine"], "pattern": "transdermal"},
+ {"q": "Which diabetes drugs can cause genital yeast infections?", "drugs": ["empagliflozin", "dapagliflozin", "canagliflozin"], "pattern": "mycotic"},
+ {"q": "Which statin should not be combined with certain antifungals like itraconazole?", "drugs": ["simvastatin", "atorvastatin"], "pattern": "itraconazole"},
+ {"q": "Which diabetes medicines should be stopped if severe stomach pain suggests pancreatitis?", "drugs": ["semaglutide", "liraglutide", "dulaglutide", "tirzepatide", "sitagliptin", "linagliptin"], "pattern": "pancreatitis"}
+]

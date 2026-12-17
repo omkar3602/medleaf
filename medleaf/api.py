@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from .answer import ask
+from .answer import ask, stream
 from .common import connect
 from .search import METHODS, search
 
@@ -39,9 +39,14 @@ def answer(body: Question):
     return ask(body.question)
 
 
+@app.post("/api/ask/stream")
+def answer_stream(body: Question):
+    return StreamingResponse(stream(body.question), media_type="text/event-stream")
+
+
 @app.get("/api/evals")
 def evals():
-    out = {"retrieval": json.loads((HERE / "retrieval.json").read_text())}
+    out = json.loads((HERE / "retrieval.json").read_text())
     if (HERE / "answers.json").exists():
         out["answers"] = json.loads((HERE / "answers.json").read_text())
     with connect() as db:

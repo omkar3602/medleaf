@@ -23,19 +23,25 @@ CREATE INDEX ON passages USING gin (words);
 """
 
 
-def split(text: str, size=180, overlap=30) -> list[str]:
-    """Sentence-aligned pieces of about `size` words, each starting with the last `overlap` words of the one before."""
+SUBHEADING = re.compile(r"(?<=[.)\]] )(?=\d{1,2}\.\d{1,2} [A-Z])")      # "... ] 5.2 Volume Depletion JARDIANCE can ..."
+
+
+def split(text: str, size=180, overlap=1) -> list[str]:
+    """Pieces of about `size` words that never cross one of the label's numbered sub-headings ("5.1 Lactic Acidosis"),
+    start at a sentence, and repeat the `overlap` last sentences of the piece before for context."""
     text = re.sub(r"\s+", " ", text).strip()
-    text = re.sub(r"^\d+(\.\d+)*\s+[A-Z][A-Z &]+\s", "", text)            # the label's own section number and heading
-    sentences, pieces, now = re.split(r"(?<=[.;:])\s+", text), [], []
-    for s in sentences:
-        now += s.split()
-        if len(now) >= size:
+    text = re.sub(r"^\d+(\.\d+)*\s+[A-Z][A-Z &]+\s", "", text)            # the section's own number and heading
+    pieces = []
+    for part in SUBHEADING.split(text):
+        now, fresh = [], 0              # fresh: sentences in `now` not already in the piece before
+        for s in re.split(r"(?<=[.;:])\s+", part.strip()):
+            now.append(s); fresh += 1
+            if sum(len(x.split()) for x in now) >= size:
+                pieces.append(" ".join(now))
+                now, fresh = now[-overlap:] if overlap else [], 0
+        if fresh:
             pieces.append(" ".join(now))
-            now = now[-overlap:]
-    if len(now) > overlap or not pieces:
-        pieces.append(" ".join(now))
-    return pieces
+    return [p for p in pieces if p]
 
 
 def passages():

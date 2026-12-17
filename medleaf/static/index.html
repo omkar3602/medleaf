@@ -22,35 +22,56 @@ th:first-child, td:first-child { text-align:left } .small { color:var(--muted); 
 </head>
 <body><main>
 <h1>MedLeaf</h1>
-<p class="sub">Ask about blood-pressure and diabetes medicines. Answers come only from FDA drug labels, with sources. Not medical advice.</p>
+<p class="sub">Ask about blood-pressure, diabetes, cholesterol and blood-thinning medicines. Answers come only from FDA drug labels, with sources. Not medical advice.</p>
 <form id="f"><input id="q" placeholder="Which blood pressure medicines interact with grapefruit?" aria-label="Question" required minlength="3"><button id="go">Ask</button></form>
 <p class="try">Try: <a>Can metformin lower vitamin B12?</a><a>Which SGLT2 inhibitors warn about ketoacidosis?</a><a>What happens if clonidine is stopped suddenly?</a></p>
 <div id="out" aria-live="polite"></div>
-<div class="card"><b>How well it finds answers</b><p class="small">40 test questions, each checked against the label passages that answer it. Recall@5: share of the drugs asked about whose answer is in the top 5.</p><table id="ev"></table><p class="small" id="drugs"></p></div>
+<div class="card"><b>How well it finds answers</b><p class="small">Dev: 40 questions used while choosing settings. Held-out: 20 harder questions that don’t name a drug, never used to choose anything. Recall@5: share of the drugs asked about (up to 5) whose answer is in the top 5.</p><table id="ev"></table><p class="small" id="drugs"></p></div>
 </main>
 <script>
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const names = {vector:"Vector search", keyword:"Keyword search", hybrid:"Hybrid", rerank:"Hybrid + re-ranker"};
+function render(src, cited) {
+  return `<div class="card">${src.map(s => `
+    <div class="src${cited.has(s.n) ? " cited" : ""}" id="s${s.n}"><b>[${s.n}] ${esc(s.drug)}${s.brand ? ` (${esc(s.brand)})` : ""}</b>
+    <span class="meta"> · ${esc(s.section)} · label ${esc(s.label_date?.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3"))}${s.link ? ` · <a href="${esc(s.link)}" target="_blank" rel="noopener">DailyMed</a>` : ""}</span>
+    <p>${esc(s.text)}</p></div>`).join("")}</div>`;
+}
 async function ask(q) {
   $("#go").disabled = true; $("#out").innerHTML = '<div class="card note">Searching the labels…</div>';
-  try {
-    const r = await fetch("/api/ask", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({question:q})});
-    if (!r.ok) throw new Error(r.status); const a = await r.json(), cited = new Set(a.cited || []);
-    const text = a.answer ? esc(a.answer).replace(/\[(\d+)\]/g, '<sup><a href="#s$1">[$1]</a></sup>') : `<span class="note">${esc(a.note)}</span>`;
-    $("#out").innerHTML = `<div class="card answer">${text}</div><div class="card">${a.sources.map(s => `
-      <div class="src${cited.has(s.n) ? " cited" : ""}" id="s${s.n}"><b>[${s.n}] ${esc(s.drug)}${s.brand ? ` (${esc(s.brand)})` : ""}</b>
-      <span class="meta"> · ${esc(s.section)} · label ${esc(s.label_date?.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3"))}${s.link ? ` · <a href="${esc(s.link)}" target="_blank" rel="noopener">DailyMed</a>` : ""}</span>
-      <p>${esc(s.text)}</p></div>`).join("")}</div>`;
+  let src = [], text = "", note = "";
+  const draw = () => {
+    const cited = new Set([...text.matchAll(/\[(\d+)\]/g)].map(m => +m[1]));
+    const body = text ? esc(text).replace(/\[(\d+)\]/g, '<sup><a href="#s$1">[$1]</a></sup>') : `<span class="note">${esc(note || "Writing…")}</span>`;
+    $("#out").innerHTML = `<div class="card answer">${body}</div>` + render(src, cited);
     document.querySelectorAll(".src p").forEach(p => p.onclick = () => p.parentElement.classList.toggle("open"));
+  };
+  try {
+    const r = await fetch("/api/ask/stream", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({question:q})});
+    if (!r.ok) throw new Error(r.status);
+    const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const {value, done} = await reader.read(); if (done) break;
+      buf += dec.decode(value, {stream:true}); const parts = buf.split("\n\n"); buf = parts.pop();
+      for (const part of parts) {
+        const kind = part.match(/^event: (\w+)/m)?.[1], data = JSON.parse(part.match(/^data: (.*)$/m)?.[1] ?? "null");
+        if (kind === "sources") src = data; else if (kind === "text") text += data; else if (kind === "note") note = data;
+        draw();
+      }
+    }
   } catch (e) { $("#out").innerHTML = `<div class="card note">Something went wrong (${esc(e.message)}). Try again.</div>`; }
   $("#go").disabled = false;
 }
 $("#f").onsubmit = e => { e.preventDefault(); ask($("#q").value.trim()); };
 document.querySelectorAll(".try a").forEach(a => a.onclick = () => { $("#q").value = a.textContent; ask(a.textContent); });
 fetch("/api/evals").then(r => r.json()).then(e => {
-  $("#ev").innerHTML = "<tr><th>Method</th><th>Recall@5</th><th>Top hit right</th><th>MRR</th><th>Median time</th></tr>" + e.retrieval.map(r =>
-    `<tr><td>${names[r.method]}</td><td>${(r["recall@5"]*100).toFixed(1)}%</td><td>${(r["hit@1"]*100).toFixed(0)}%</td><td>${r.MRR.toFixed(3)}</td><td>${r.ms < 100 ? r.ms.toFixed(0) + " ms" : (r.ms/1000).toFixed(1) + " s"}</td></tr>`).join("");
-  if (e.answers) $("#ev").insertAdjacentHTML("afterend", `<p class="small">Written answers: ${(e.answers.faithful*100).toFixed(0)}% of sentences supported by their sources; ${(e.answers.correct*100).toFixed(0)}% cite a passage that answers the question.</p>`);
+  const pick = ["vector", "keyword", "hybrid", "rerank+filter"], names = {vector:"Vector search", keyword:"Keyword search", hybrid:"Hybrid", "rerank+filter":"Hybrid + re-ranker (used)"};
+  const row = (set, m) => e[set].find(r => r.method === m), ms = v => v < 100 ? v.toFixed(0) + " ms" : (v / 1000).toFixed(1) + " s";
+  $("#ev").innerHTML = "<tr><th>Method</th><th>Recall@5, dev</th><th>Recall@5, held-out</th><th>Top hit right, held-out</th><th>Median time</th></tr>" + pick.map(m =>
+    `<tr><td>${names[m]}</td><td>${(row("dev", m)["recall@5"]*100).toFixed(1)}%</td><td>${(row("held-out", m)["recall@5"]*100).toFixed(1)}%</td><td>${(row("held-out", m)["hit@1"]*100).toFixed(0)}%</td><td>${ms(row("dev", m).ms)}</td></tr>`).join("");
+  const rf = e.refusal["held-out"];
+  $("#ev").insertAdjacentHTML("afterend", `<p class="small">When the labels don’t cover a question, MedLeaf says so: on held-out questions it declined ${(rf.unanswerable_declined*100).toFixed(0)}% of unanswerable ones and kept ${(rf.answerable_kept*100).toFixed(0)}% of answerable ones.</p>` +
+    (e.answers ? `<p class="small">Written answers: ${(e.answers.faithful*100).toFixed(0)}% of sentences supported by their sources; ${(e.answers.correct*100).toFixed(0)}% cite a passage that answers the question.</p>` : ""));
   $("#drugs").textContent = `Covers ${e.drugs.length} drugs: ${e.drugs.join(", ")}.`;
 });
 </script>

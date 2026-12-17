@@ -11,6 +11,8 @@ DRUGS = {
                        "sacubitril and valsartan"],
     "diabetes": ["metformin", "glipizide", "glimepiride", "glyburide", "pioglitazone", "sitagliptin", "linagliptin", "empagliflozin",
                  "dapagliflozin", "canagliflozin", "semaglutide", "liraglutide", "dulaglutide", "tirzepatide", "insulin glargine", "acarbose"],
+    "cholesterol": ["atorvastatin", "rosuvastatin", "simvastatin", "pravastatin", "ezetimibe"],
+    "blood thinners": ["warfarin", "apixaban", "rivaroxaban", "dabigatran etexilate", "clopidogrel"],
 }
 
 # The label sections worth answering from, with readable names.
