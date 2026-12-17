@@ -1,0 +1,30 @@
+[
+ {
+  "method":"vector",
+  "recall@5":0.938,
+  "hit@1":0.9,
+  "MRR":0.941,
+  "ms":6.567
+ },
+ {
+  "method":"keyword",
+  "recall@5":0.8,
+  "hit@1":0.55,
+  "MRR":0.669,
+  "ms":2.061
+ },
+ {
+  "method":"hybrid",
+  "recall@5":0.954,
+  "hit@1":0.875,
+  "MRR":0.926,
+  "ms":8.583
+ },
+ {
+  "method":"rerank",
+  "recall@5":0.983,
+  "hit@1":0.925,
+  "MRR":0.958,
+  "ms":1247.42
+ }
+]

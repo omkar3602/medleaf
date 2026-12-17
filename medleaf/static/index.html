@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedLeaf</title>
+<style>
+:root { color-scheme: light dark; --bg:#fafaf8; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e3de; --accent:#2f6f4f; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151514; --card:#1f1f1d; --ink:#ecebe6; --muted:#9a9993; --line:#33332f; --accent:#7cc49d; } }
+* { box-sizing: border-box } body { margin:0; font:15px/1.55 system-ui, sans-serif; background:var(--bg); color:var(--ink) }
+main { max-width:760px; margin:0 auto; padding:40px 20px 80px } h1 { margin:0; font-size:26px } .sub { color:var(--muted); margin:4px 0 24px }
+form { display:flex; gap:8px } input { flex:1; font:inherit; padding:11px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink) }
+button { font:inherit; padding:0 18px; border:0; border-radius:10px; background:var(--accent); color:var(--bg); cursor:pointer } button:disabled { opacity:.5 }
+.try { margin:10px 0 0; color:var(--muted); font-size:13px } .try a { color:var(--accent); cursor:pointer; margin-right:12px; text-decoration:none }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-top:16px }
+.answer { font-size:16px } .note { color:var(--muted) } sup a { color:var(--accent); text-decoration:none; font-weight:600 }
+.src { margin-top:10px; padding-top:10px; border-top:1px solid var(--line) } .src:first-of-type { border:0; margin:0; padding:0 }
+.src b { font-weight:600 } .src .meta { color:var(--muted); font-size:13px } .src p { margin:4px 0 0; font-size:14px; max-height:4.7em; overflow:hidden }
+.src.open p { max-height:none } .src.cited b::before { content:"● "; color:var(--accent) }
+table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums } th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line) }
+th:first-child, td:first-child { text-align:left } .small { color:var(--muted); font-size:13px }
+</style>
+</head>
+<body><main>
+<h1>MedLeaf</h1>
+<p class="sub">Ask about blood-pressure and diabetes medicines. Answers come only from FDA drug labels, with sources. Not medical advice.</p>
+<form id="f"><input id="q" placeholder="Which blood pressure medicines interact with grapefruit?" aria-label="Question" required minlength="3"><button id="go">Ask</button></form>
+<p class="try">Try: <a>Can metformin lower vitamin B12?</a><a>Which SGLT2 inhibitors warn about ketoacidosis?</a><a>What happens if clonidine is stopped suddenly?</a></p>
+<div id="out" aria-live="polite"></div>
+<div class="card"><b>How well it finds answers</b><p class="small">40 test questions, each checked against the label passages that answer it. Recall@5: share of the drugs asked about whose answer is in the top 5.</p><table id="ev"></table><p class="small" id="drugs"></p></div>
+</main>
+<script>
+const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const names = {vector:"Vector search", keyword:"Keyword search", hybrid:"Hybrid", rerank:"Hybrid + re-ranker"};
+async function ask(q) {
+  $("#go").disabled = true; $("#out").innerHTML = '<div class="card note">Searching the labels…</div>';
+  try {
+    const r = await fetch("/api/ask", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({question:q})});
+    if (!r.ok) throw new Error(r.status); const a = await r.json(), cited = new Set(a.cited || []);
+    const text = a.answer ? esc(a.answer).replace(/\[(\d+)\]/g, '<sup><a href="#s$1">[$1]</a></sup>') : `<span class="note">${esc(a.note)}</span>`;
+    $("#out").innerHTML = `<div class="card answer">${text}</div><div class="card">${a.sources.map(s => `
+      <div class="src${cited.has(s.n) ? " cited" : ""}" id="s${s.n}"><b>[${s.n}] ${esc(s.drug)}${s.brand ? ` (${esc(s.brand)})` : ""}</b>
+      <span class="meta"> · ${esc(s.section)} · label ${esc(s.label_date?.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3"))}${s.link ? ` · <a href="${esc(s.link)}" target="_blank" rel="noopener">DailyMed</a>` : ""}</span>
+      <p>${esc(s.text)}</p></div>`).join("")}</div>`;
+    document.querySelectorAll(".src p").forEach(p => p.onclick = () => p.parentElement.classList.toggle("open"));
+  } catch (e) { $("#out").innerHTML = `<div class="card note">Something went wrong (${esc(e.message)}). Try again.</div>`; }
+  $("#go").disabled = false;
+}
+$("#f").onsubmit = e => { e.preventDefault(); ask($("#q").value.trim()); };
+document.querySelectorAll(".try a").forEach(a => a.onclick = () => { $("#q").value = a.textContent; ask(a.textContent); });
+fetch("/api/evals").then(r => r.json()).then(e => {
+  $("#ev").innerHTML = "<tr><th>Method</th><th>Recall@5</th><th>Top hit right</th><th>MRR</th><th>Median time</th></tr>" + e.retrieval.map(r =>
+    `<tr><td>${names[r.method]}</td><td>${(r["recall@5"]*100).toFixed(1)}%</td><td>${(r["hit@1"]*100).toFixed(0)}%</td><td>${r.MRR.toFixed(3)}</td><td>${r.ms < 100 ? r.ms.toFixed(0) + " ms" : (r.ms/1000).toFixed(1) + " s"}</td></tr>`).join("");
+  if (e.answers) $("#ev").insertAdjacentHTML("afterend", `<p class="small">Written answers: ${(e.answers.faithful*100).toFixed(0)}% of sentences supported by their sources; ${(e.answers.correct*100).toFixed(0)}% cite a passage that answers the question.</p>`);
+  $("#drugs").textContent = `Covers ${e.drugs.length} drugs: ${e.drugs.join(", ")}.`;
+});
+</script>
+</body></html>
