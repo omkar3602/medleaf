@@ -1,0 +1,20 @@
+# Downloads the labels from openFDA and builds the index, then runs the tests against it.
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env: {POSTGRES_USER: medleaf, POSTGRES_HOST_AUTH_METHOD: trust}
+        ports: ["5435:5432"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.lock
+      - run: psql -h 127.0.0.1 -p 5435 -U medleaf -c "CREATE EXTENSION IF NOT EXISTS vector"
+      - run: python -m medleaf.fetch && python -m medleaf.index
+      - run: python -m pytest -q
+      - run: python -m evals.retrieval
