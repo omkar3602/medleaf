@@ -1,8 +1,24 @@
 # MedLeaf
 
-Answers questions about blood-pressure and diabetes medicines from their FDA drug labels, and cites the passage behind every claim.
+Answers questions about blood-pressure, diabetes, cholesterol and blood-thinning medicines from their FDA drug labels, and cites the passage behind every claim.
 
 It covers 48 drugs (blood pressure, diabetes, cholesterol and blood thinners), one current prescription label each from openFDA, split into 2,183 passages. Passages follow the label's own numbered sub-headings ("5.1 Lactic Acidosis"), so a passage never mixes two topics.
+
+![MedLeaf answering a question about metformin with cited label passages](docs/search.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  FDA["openFDA drug labels<br>48 drugs"] --> FE[fetch] --> IX["index<br>split on sub-headings<br>bge-small embeddings"]
+  IX --> PG[("Postgres 18<br>pgvector HNSW + full-text")]
+  Q[Question] --> S["search<br>vector + keyword<br>reciprocal rank fusion"]
+  PG --> S --> RR["Jina re-ranker<br>top 15"]
+  RR -->|best score below cut-off| NO["#quot;The labels don't cover this#quot;"]
+  RR --> LLM["Groq LLM<br>answer only from passages, cite [n]"]
+  LLM -->|server-sent events| UI["FastAPI page"]
+  EV["evals: dev, held-out,<br>unanswerable"] -.measures.-> S & RR
+```
 
 ## How search was chosen, and measured
 
