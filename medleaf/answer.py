@@ -51,7 +51,7 @@ def stream(question: str, k=6):
         yield event("sources", []); yield event("note", "The drug labels MedLeaf has don't seem to cover this question."); yield event("done", {}); return
     yield event("sources", src)
     if not os.getenv("GROQ_API_KEY"):
-        yield event("note", "No Groq key set, so here are the passages that answer it best."); yield event("done", {}); return
+        yield event("note", "Here is what the labels say."); yield event("done", {}); return
     body = {"model": MODEL, "temperature": 0.0, "max_tokens": 400, "stream": True,
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"Passages:\n{_context(src)}\n\nQuestion: {question}"}]}
     with httpx.stream("POST", URL, headers={"Authorization": f"Bearer {os.getenv('GROQ_API_KEY')}"}, json=body, timeout=60) as r:
@@ -70,7 +70,7 @@ def ask(question: str, k=6) -> dict:
     if not found or found[0]["score"] < COVERED:
         return {"answer": None, "covered": False, "note": "The drug labels MedLeaf has don’t seem to cover this question.", "sources": []}
     if not os.getenv("GROQ_API_KEY"):
-        return {"answer": None, "note": "No Groq key set, so here are the passages that answer it best.", "sources": src}
+        return {"answer": None, "note": "Here is what the labels say.", "sources": src}
     context = _context(src)
     text = llm([{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"Passages:\n{context}\n\nQuestion: {question}"}])
     cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text) if 1 <= int(n) <= len(src)})

@@ -4,41 +4,55 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MedLeaf</title>
 <style>
-:root { color-scheme: light dark; --bg:#fafaf8; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e3de; --accent:#2f6f4f; }
-@media (prefers-color-scheme: dark) { :root { --bg:#151514; --card:#1f1f1d; --ink:#ecebe6; --muted:#9a9993; --line:#33332f; --accent:#7cc49d; } }
-* { box-sizing: border-box } body { margin:0; font:15px/1.55 system-ui, sans-serif; background:var(--bg); color:var(--ink) }
-main { max-width:760px; margin:0 auto; padding:40px 20px 80px } h1 { margin:0; font-size:26px } .sub { color:var(--muted); margin:4px 0 24px }
-form { display:flex; gap:8px } input { flex:1; font:inherit; padding:11px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink) }
-button { font:inherit; padding:0 18px; border:0; border-radius:10px; background:var(--accent); color:var(--bg); cursor:pointer } button:disabled { opacity:.5 }
-.try { margin:10px 0 0; color:var(--muted); font-size:13px } .try a { color:var(--accent); cursor:pointer; margin-right:12px; text-decoration:none }
-.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-top:16px }
-.answer { font-size:16px } .note { color:var(--muted) } sup a { color:var(--accent); text-decoration:none; font-weight:600 }
-.src { margin-top:10px; padding-top:10px; border-top:1px solid var(--line) } .src:first-of-type { border:0; margin:0; padding:0 }
-.src b { font-weight:600 } .src .meta { color:var(--muted); font-size:13px } .src p { margin:4px 0 0; font-size:14px; max-height:4.7em; overflow:hidden }
-.src.open p { max-height:none } .src.cited b::before { content:"● "; color:var(--accent) }
-table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums } th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line) }
-th:first-child, td:first-child { text-align:left } .small { color:var(--muted); font-size:13px }
+:root { --bg:#f6f8f6; --card:#fff; --ink:#18241d; --muted:#5d6b62; --line:#dfe6e1; --accent:#1d6b4a; --tint:#e7f2ec; --warn:#8a5a00; }
+* { box-sizing:border-box } body { margin:0; font:15px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--ink) }
+.top { background:var(--card); border-bottom:1px solid var(--line) } .top .in { max-width:820px; margin:0 auto; padding:14px 20px; display:flex; align-items:center; gap:10px }
+.logo { display:flex; align-items:center; gap:8px; font:600 20px/1 "Iowan Old Style","Palatino",Georgia,serif; color:var(--accent) } .logo svg { width:24px; height:24px }
+.top .tag { margin-left:auto; font-size:13px; color:var(--muted) }
+main { max-width:820px; margin:0 auto; padding:36px 20px 80px }
+h1 { margin:0; font:600 30px/1.25 "Iowan Old Style","Palatino",Georgia,serif; letter-spacing:-.01em } .sub { color:var(--muted); margin:6px 0 22px }
+form { display:flex; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px; box-shadow:0 1px 2px rgba(0,0,0,.04) }
+input { flex:1; font:inherit; font-size:16px; padding:10px 12px; border:0; background:none; color:var(--ink); outline:none }
+form:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--tint) }
+button { font:inherit; font-weight:600; padding:0 20px; border:0; border-radius:10px; background:var(--accent); color:#fff; cursor:pointer } button:disabled { opacity:.5 }
+.try { margin:12px 0 0; display:flex; flex-wrap:wrap; gap:8px } .try a { font-size:13px; color:var(--accent); background:var(--tint); border-radius:99px; padding:4px 12px; cursor:pointer; text-decoration:none }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-top:18px; overflow:hidden }
+.answer { font-size:16px; border-left:4px solid var(--accent) } .note { color:var(--muted) } sup a { color:var(--accent); text-decoration:none; font-weight:700 }
+.lbl { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:26px 0 0 }
+.src { padding:14px 0; border-top:1px solid var(--line) } .src:first-of-type { border:0; padding-top:0 } .src:last-child { padding-bottom:0 }
+.src b { font:600 17px/1.3 "Iowan Old Style","Palatino",Georgia,serif } .src .brand { color:var(--muted); font-size:14px }
+.pill { display:inline-block; font-size:12px; font-weight:600; color:var(--accent); background:var(--tint); border-radius:6px; padding:1px 8px; margin:6px 6px 0 0 }
+.pill.w { color:var(--warn); background:#fbf0d9 } .src .meta { color:var(--muted); font-size:12px } .src .meta a { color:var(--muted) }
+.src p { margin:8px 0 0; font-size:14px; max-height:4.8em; overflow:hidden; cursor:pointer } .src.open p { max-height:none }
+.src.cited b::after { content:" · cited"; font:600 12px system-ui; color:var(--accent) }
+.cover { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px } .cover span { font-size:13px; border:1px solid var(--line); border-radius:99px; padding:2px 10px; color:var(--muted); background:var(--card) }
+.fine { font-size:12px; color:var(--muted); margin-top:28px }
 </style>
 </head>
-<body><main>
-<h1>MedLeaf</h1>
-<p class="sub">Ask about blood-pressure, diabetes, cholesterol and blood-thinning medicines. Answers come only from FDA drug labels, with sources. Not medical advice.</p>
-<form id="f"><input id="q" placeholder="Which blood pressure medicines interact with grapefruit?" aria-label="Question" required minlength="3"><button id="go">Ask</button></form>
-<p class="try">Try: <a>Can metformin lower vitamin B12?</a><a>Which SGLT2 inhibitors warn about ketoacidosis?</a><a>What happens if clonidine is stopped suddenly?</a></p>
+<body>
+<header class="top"><div class="in"><div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C9 4 4 9 4 17c0 1 .1 2 .3 3C6 13 10 9 16 7c-5 3-8 7-9.5 13H8c1-3 3-6 6-8 4-2 6-5 6-8z" fill="#1d6b4a"/></svg>MedLeaf</div><span class="tag">Answers from FDA drug labels</span></div></header>
+<main>
+<h1>What does the label say?</h1>
+<p class="sub">Ask about blood-pressure, diabetes, cholesterol or blood-thinning medicines. Every answer shows the label text it comes from.</p>
+<form id="f"><input id="q" placeholder="e.g. Which blood pressure medicines interact with grapefruit?" aria-label="Question" required minlength="3"><button id="go">Ask</button></form>
+<p class="try"><a>Can metformin lower vitamin B12?</a><a>Which SGLT2 inhibitors warn about ketoacidosis?</a><a>What happens if clonidine is stopped suddenly?</a></p>
 <div id="out" aria-live="polite"></div>
-<div class="card"><b>How well it finds answers</b><p class="small">Dev: 40 questions used while choosing settings. Held-out: 20 harder questions that don’t name a drug, never used to choose anything. Recall@5: share of the drugs asked about (up to 5) whose answer is in the top 5.</p><table id="ev"></table><p class="small" id="drugs"></p></div>
+<p class="lbl">Medicines covered</p><div class="cover" id="drugs"></div>
+<p class="fine">Information from the current FDA prescription labels, via openFDA. Not medical advice; ask your doctor or pharmacist.</p>
 </main>
 <script>
 const $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const names = {vector:"Vector search", keyword:"Keyword search", hybrid:"Hybrid", rerank:"Hybrid + re-ranker"};
 function render(src, cited) {
-  return `<div class="card">${src.map(s => `
-    <div class="src${cited.has(s.n) ? " cited" : ""}" id="s${s.n}"><b>[${s.n}] ${esc(s.drug)}${s.brand ? ` (${esc(s.brand)})` : ""}</b>
-    <span class="meta"> · ${esc(s.section)} · label ${esc(s.label_date?.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3"))}${s.link ? ` · <a href="${esc(s.link)}" target="_blank" rel="noopener">DailyMed</a>` : ""}</span>
+  if (!src.length) return "";
+  const warn = /warning|boxed|contraindication/i;
+  return `<p class="lbl">From the labels</p><div class="card">${src.map(s => `
+    <div class="src${cited.has(s.n) ? " cited" : ""}" id="s${s.n}"><b>${esc(s.drug[0].toUpperCase() + s.drug.slice(1))}</b>${s.brand && s.brand.toLowerCase() !== s.drug.toLowerCase() ? ` <span class="brand">${esc(s.brand)}</span>` : ""}
+    <div><span class="pill${warn.test(s.section) ? " w" : ""}">${esc(s.section)}</span><span class="meta">Label updated ${esc(s.label_date?.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3"))}${s.link ? ` · <a href="${esc(s.link)}" target="_blank" rel="noopener">Full label on DailyMed</a>` : ""}</span></div>
     <p>${esc(s.text)}</p></div>`).join("")}</div>`;
 }
 async function ask(q) {
-  $("#go").disabled = true; $("#out").innerHTML = '<div class="card note">Searching the labels…</div>';
+  $("#go").disabled = true; $("#out").innerHTML = '<div class="card note">Reading the labels…</div>';
   let src = [], text = "", note = "";
   const draw = () => {
     const cited = new Set([...text.matchAll(/\[(\d+)\]/g)].map(m => +m[1]));
@@ -65,15 +79,6 @@ async function ask(q) {
 $("#f").onsubmit = e => { e.preventDefault(); ask($("#q").value.trim()); };
 document.querySelectorAll(".try a").forEach(a => a.onclick = () => { $("#q").value = a.textContent; ask(a.textContent); });
 const asked = new URLSearchParams(location.search).get("q"); if (asked) { $("#q").value = asked; ask(asked); }
-fetch("/api/evals").then(r => r.json()).then(e => {
-  const pick = ["vector", "keyword", "hybrid", "rerank+filter"], names = {vector:"Vector search", keyword:"Keyword search", hybrid:"Hybrid", "rerank+filter":"Hybrid + re-ranker (used)"};
-  const row = (set, m) => e[set].find(r => r.method === m), ms = v => v < 100 ? v.toFixed(0) + " ms" : (v / 1000).toFixed(1) + " s";
-  $("#ev").innerHTML = "<tr><th>Method</th><th>Recall@5, dev</th><th>Recall@5, held-out</th><th>Top hit right, held-out</th><th>Median time</th></tr>" + pick.map(m =>
-    `<tr><td>${names[m]}</td><td>${(row("dev", m)["recall@5"]*100).toFixed(1)}%</td><td>${(row("held-out", m)["recall@5"]*100).toFixed(1)}%</td><td>${(row("held-out", m)["hit@1"]*100).toFixed(0)}%</td><td>${ms(row("dev", m).ms)}</td></tr>`).join("");
-  const rf = e.refusal["held-out"];
-  $("#ev").insertAdjacentHTML("afterend", `<p class="small">When the labels don’t cover a question, MedLeaf says so: on held-out questions it declined ${(rf.unanswerable_declined*100).toFixed(0)}% of unanswerable ones and kept ${(rf.answerable_kept*100).toFixed(0)}% of answerable ones.</p>` +
-    (e.answers ? `<p class="small">Written answers: ${(e.answers.faithful*100).toFixed(0)}% of sentences supported by their sources; ${(e.answers.correct*100).toFixed(0)}% cite a passage that answers the question.</p>` : ""));
-  $("#drugs").textContent = `Covers ${e.drugs.length} drugs: ${e.drugs.join(", ")}.`;
-});
+fetch("/api/evals").then(r => r.json()).then(e => { $("#drugs").innerHTML = e.drugs.map(d => `<span>${esc(d)}</span>`).join(""); });
 </script>
 </body></html>
